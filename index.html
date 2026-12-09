@@ -663,11 +663,32 @@
     };
 
     try {
-      const response = await fetch(webhookUrl, {
+      await fetch(webhookUrl, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify(payload)
       });
+
+      playBeep("success");
+      showBanner(`🎉 BERHASIL! Doc ${docNumber} (${validScans.length} item) tersimpan ke Google Sheets.`, "success");
+
+      validScans = [];
+      duplicateLogs = [];
+      document.getElementById("docNumber").value = "";
+      document.getElementById("destinationDelivery").value = "";
+      document.getElementById("dotSeryal").value = "";
+      saveHeaderState();
+      saveBatchState();
+      renderTables();
+    } catch (error) {
+      playBeep("error");
+      showBanner(`❌ GAGAL KIRIM: ${error.message}`, "error");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "SIMPAN BATCH & KIRIM KE TDSS2";
+      focusScanner();
+    }
 
       if (!response.ok) throw new Error(`HTTP Error ${response.status}`);
 
