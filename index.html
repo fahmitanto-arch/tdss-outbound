@@ -43,7 +43,6 @@
       justify-content: space-between;
       align-items: center;
       margin-bottom: 12px;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
     }
 
     .header h1 {
@@ -72,7 +71,6 @@
       padding: 14px;
       margin-bottom: 12px;
       border: 1px solid var(--border);
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
     }
 
     .card-title {
@@ -81,7 +79,6 @@
       text-transform: uppercase;
       color: var(--muted);
       margin: 0 0 10px 0;
-      letter-spacing: 0.4px;
     }
 
     .form-grid {
@@ -99,7 +96,6 @@
       font-size: 0.78rem;
       font-weight: 600;
       margin-bottom: 4px;
-      color: var(--text);
     }
 
     input {
@@ -135,7 +131,7 @@
     }
 
     .auto-hint {
-      font-size: 0.76rem;
+      font-size: 0.78rem;
       color: var(--accent);
       margin-top: 6px;
       font-weight: 600;
@@ -197,13 +193,6 @@
       background: #fee2e2;
       color: #991b1b;
       border: 1px solid #fca5a5;
-    }
-
-    .status-info {
-      display: block;
-      background: #dbeafe;
-      color: #1e40af;
-      border: 1px solid #93c5fd;
     }
 
     .stats-bar {
@@ -289,16 +278,14 @@
 <body>
 
 <div class="container">
-  <!-- HEADER -->
   <div class="header">
     <div>
-      <h1>TDSS OUTBOUND SCANNER</h1>
-      <span>TWH DC Surabaya • Batch Control System</span>
+      <h1>TDSS OUTBOUND SCANNER v2.1</h1>
+      <span>TWH DC Surabaya • Auto-Input 5s Active</span>
     </div>
     <button type="button" class="btn-icon" onclick="toggleConfig()">⚙️ Webhook</button>
   </div>
 
-  <!-- WEBHOOK URL CONFIG -->
   <div class="card config-panel" id="configPanel">
     <p class="card-title">Konfigurasi Google Apps Script Webhook</p>
     <div class="form-group">
@@ -307,7 +294,6 @@
     </div>
   </div>
 
-  <!-- 1. INFORMASI PENGIRIMAN -->
   <div class="card">
     <p class="card-title">1. Informasi Pengiriman (Batch Header)</p>
     <div class="form-grid">
@@ -330,7 +316,6 @@
     </div>
   </div>
 
-  <!-- 2. INPUT DOT & SCAN BARCODE TIRE -->
   <div class="card scan-box">
     <p class="card-title" style="color: var(--accent);">2. Input DOT Seryal & Scan Barcode Tire</p>
     <div class="scan-row">
@@ -340,6 +325,7 @@
         placeholder="DOT (1926)"
         maxlength="6"
         autocomplete="off"
+        onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('barcodeTire').focus();}"
       />
       <input
         type="text"
@@ -347,14 +333,15 @@
         placeholder="Scan / ketik Barcode Tire..."
         autocomplete="off"
         autofocus
+        oninput="startAutoInputTimer()"
+        onkeydown="if(event.key==='Enter'){event.preventDefault();processManualInput();}"
       />
       <button type="button" id="btnInputScan" class="btn btn-primary" onclick="processManualInput()">Input</button>
     </div>
-    <div class="auto-hint" id="autoTimerHint">⏱️ Auto-Input aktif: otomatis masuk daftar 5 detik setelah scan/ketik.</div>
+    <div class="auto-hint" id="autoTimerHint">⏱️ Auto-Input 5 detik siap digunakan.</div>
     <div id="statusBanner" class="status-banner"></div>
   </div>
 
-  <!-- STATISTIK COUNTER -->
   <div class="stats-bar">
     <div class="stat-box">
       <div class="stat-value" id="validCount">0</div>
@@ -366,7 +353,6 @@
     </div>
   </div>
 
-  <!-- 3. DAFTAR BARCODE VALID -->
   <div class="card">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
       <p class="card-title" style="margin: 0;">3. Daftar Barcode Valid (Siap Kirim)</p>
@@ -394,7 +380,6 @@
     </div>
   </div>
 
-  <!-- LOG DUPLIKAT -->
   <div class="card" id="dupCard" style="display: none; border-color: #fca5a5;">
     <p class="card-title" style="color: var(--danger);">Log Deteksi Scan Double</p>
     <div class="table-wrapper" style="max-height: 150px;">
@@ -412,7 +397,6 @@
     </div>
   </div>
 
-  <!-- TOMBOL SIMPAN BATCH -->
   <div class="card">
     <button type="button" class="btn btn-success" id="btnSubmitBatch" onclick="submitBatch()">
       SIMPAN BATCH & KIRIM KE TDSS2
@@ -421,67 +405,40 @@
 </div>
 
 <script>
-  // TEMPEL URL WEB APP GOOGLE APPS SCRIPT ANDA DI BAWAH INI:
   const DEFAULT_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbyXm-KnCZJju5KqFI8sG8Xml2GaQVzuYbX_EiDHkospbVDOk8b6W123Fu-6PyWtc_tciA/exec";
 
-  let validScans = [];
-  let duplicateLogs = [];
-  let audioCtx = null;
-  let autoInputTimer = null;
-  let countdownInterval = null;
+  var validScans = [];
+  var duplicateLogs = [];
+  var audioCtx = null;
+  var autoInputTimer = null;
+  var countdownInterval = null;
 
-  window.addEventListener("DOMContentLoaded", function () {
-    loadSavedData();
-    renderTables();
-    focusScanner();
+  function startAutoInputTimer() {
+    clearAutoTimers();
+    var barcodeInput = document.getElementById("barcodeTire");
+    var hintEl = document.getElementById("autoTimerHint");
+    var val = barcodeInput.value.trim();
 
-    const barcodeInput = document.getElementById("barcodeTire");
-    const dotInput = document.getElementById("dotSeryal");
+    if (!val) {
+      hintEl.textContent = "⏱️ Auto-Input 5 detik siap digunakan.";
+      return;
+    }
 
-    // 1. Jika laser scanner mengirim tombol Enter -> langsung proses instan
-    barcodeInput.addEventListener("keydown", function (e) {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        clearAutoTimers();
-        processManualInput();
+    var secondsLeft = 5;
+    hintEl.textContent = "⏳ Otomatis masuk dalam " + secondsLeft + " detik...";
+
+    countdownInterval = setInterval(function () {
+      secondsLeft = secondsLeft - 1;
+      if (secondsLeft > 0) {
+        hintEl.textContent = "⏳ Otomatis masuk dalam " + secondsLeft + " detik...";
       }
-    });
+    }, 1000);
 
-    // 2. Fitur Auto-Input 5 Detik setelah berhenti mengetik / scan tanpa Enter
-    barcodeInput.addEventListener("input", function () {
+    autoInputTimer = setTimeout(function () {
       clearAutoTimers();
-      const val = barcodeInput.value.trim();
-      const hintEl = document.getElementById("autoTimerHint");
-
-      if (!val) {
-        hintEl.textContent = "⏱️ Auto-Input aktif: otomatis masuk daftar 5 detik setelah scan/ketik.";
-        return;
-      }
-
-      let secondsLeft = 5;
-      hintEl.textContent = "⏳ Otomatis ter-input dalam " + secondsLeft + " detik...";
-
-      countdownInterval = setInterval(function () {
-        secondsLeft--;
-        if (secondsLeft > 0) {
-          hintEl.textContent = "⏳ Otomatis ter-input dalam " + secondsLeft + " detik...";
-        }
-      }, 1000);
-
-      autoInputTimer = setTimeout(function () {
-        clearAutoTimers();
-        processManualInput();
-      }, 5000);
-    });
-
-    // Pindah fokus dari DOT ke Barcode saat Enter
-    dotInput.addEventListener("keydown", function (e) {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        barcodeInput.focus();
-      }
-    });
-  });
+      processManualInput();
+    }, 5000);
+  }
 
   function clearAutoTimers() {
     if (autoInputTimer) {
@@ -492,16 +449,16 @@
       clearInterval(countdownInterval);
       countdownInterval = null;
     }
-    const hintEl = document.getElementById("autoTimerHint");
+    var hintEl = document.getElementById("autoTimerHint");
     if (hintEl) {
-      hintEl.textContent = "⏱️ Auto-Input aktif: otomatis masuk daftar 5 detik setelah scan/ketik.";
+      hintEl.textContent = "⏱️ Auto-Input 5 detik siap digunakan.";
     }
   }
 
   function processManualInput() {
     clearAutoTimers();
-    const input = document.getElementById("barcodeTire");
-    const code = input.value.trim();
+    var input = document.getElementById("barcodeTire");
+    var code = input.value.trim();
     if (code) {
       handleScan(code);
       input.value = "";
@@ -515,11 +472,11 @@
         audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       }
       if (audioCtx.state === "suspended") audioCtx.resume();
-      const now = audioCtx.currentTime;
+      var now = audioCtx.currentTime;
 
       if (type === "success") {
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
+        var osc = audioCtx.createOscillator();
+        var gain = audioCtx.createGain();
         osc.type = "sine";
         osc.frequency.setValueAtTime(1050, now);
         gain.gain.setValueAtTime(0.25, now);
@@ -530,8 +487,8 @@
         osc.stop(now + 0.12);
       } else {
         [0, 0.18].forEach(function (offset) {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
+          var osc = audioCtx.createOscillator();
+          var gain = audioCtx.createGain();
           osc.type = "sawtooth";
           osc.frequency.setValueAtTime(220, now + offset);
           gain.gain.setValueAtTime(0.3, now + offset);
@@ -546,12 +503,12 @@
   }
 
   function handleScan(rawCode) {
-    const barcode = rawCode.toUpperCase();
-    const dot = document.getElementById("dotSeryal").value.trim().toUpperCase();
-    const tgl = document.getElementById("tanggalDelivery").value;
-    const checker = document.getElementById("namaChecker").value.trim();
-    const docNo = document.getElementById("docNumber").value.trim();
-    const dest = document.getElementById("destinationDelivery").value.trim();
+    var barcode = rawCode.toUpperCase();
+    var dot = document.getElementById("dotSeryal").value.trim().toUpperCase();
+    var tgl = document.getElementById("tanggalDelivery").value;
+    var checker = document.getElementById("namaChecker").value.trim();
+    var docNo = document.getElementById("docNumber").value.trim();
+    var dest = document.getElementById("destinationDelivery").value.trim();
 
     if (!tgl || !checker || !docNo || !dest || !dot) {
       playBeep("error");
@@ -559,10 +516,10 @@
       return;
     }
 
-    const timestamp = new Date().toLocaleTimeString("id-ID", { hour12: false });
-    const isoTime = new Date().toISOString();
+    var timestamp = new Date().toLocaleTimeString("id-ID", { hour12: false });
+    var isoTime = new Date().toISOString();
 
-    const isDuplicate = validScans.some(function (item) {
+    var isDuplicate = validScans.some(function (item) {
       return item.barcodeTire === barcode;
     });
 
@@ -599,7 +556,7 @@
   }
 
   function deleteValidItem(index) {
-    const item = validScans[index];
+    var item = validScans[index];
     if (confirm("Hapus barcode " + item.barcodeTire + " dari daftar?")) {
       validScans.splice(index, 1);
       saveBatchState();
@@ -612,7 +569,7 @@
     document.getElementById("validCount").textContent = validScans.length;
     document.getElementById("dupCount").textContent = duplicateLogs.length;
 
-    const validBody = document.getElementById("validTableBody");
+    var validBody = document.getElementById("validTableBody");
     if (validScans.length === 0) {
       validBody.innerHTML =
         '<tr><td colspan="5" style="text-align: center; color: var(--muted); padding: 16px;">Belum ada data barcode yang di-scan.</td></tr>';
@@ -632,8 +589,8 @@
         .join("");
     }
 
-    const dupCard = document.getElementById("dupCard");
-    const dupBody = document.getElementById("dupTableBody");
+    var dupCard = document.getElementById("dupCard");
+    var dupBody = document.getElementById("dupTableBody");
     if (duplicateLogs.length > 0) {
       dupCard.style.display = "block";
       dupBody.innerHTML = duplicateLogs
@@ -655,11 +612,11 @@
 
   async function submitBatch() {
     clearAutoTimers();
-    const webhookUrl = document.getElementById("webhookUrl").value.trim();
-    const tanggalDelivery = document.getElementById("tanggalDelivery").value;
-    const namaChecker = document.getElementById("namaChecker").value.trim();
-    const docNumber = document.getElementById("docNumber").value.trim();
-    const destinationDelivery = document.getElementById("destinationDelivery").value.trim();
+    var webhookUrl = document.getElementById("webhookUrl").value.trim();
+    var tanggalDelivery = document.getElementById("tanggalDelivery").value;
+    var namaChecker = document.getElementById("namaChecker").value.trim();
+    var docNumber = document.getElementById("docNumber").value.trim();
+    var destinationDelivery = document.getElementById("destinationDelivery").value.trim();
 
     if (!webhookUrl) {
       playBeep("error");
@@ -682,12 +639,12 @@
 
     if (!confirm("Kirim " + validScans.length + " data barcode valid ke TDSS2 sekarang?")) return;
 
-    const btn = document.getElementById("btnSubmitBatch");
+    var btn = document.getElementById("btnSubmitBatch");
     btn.disabled = true;
     btn.textContent = "MENGIRIM DATA KE TDSS2...";
 
-    const batchId = "BATCH-" + Date.now();
-    const validItems = validScans.slice().reverse().map(function (item, idx) {
+    var batchId = "BATCH-" + Date.now();
+    var validItems = validScans.slice().reverse().map(function (item, idx) {
       return {
         sequenceNo: idx + 1,
         tanggalDelivery: tanggalDelivery,
@@ -701,7 +658,7 @@
       };
     });
 
-    const doubleItems = duplicateLogs.slice().reverse().map(function (item) {
+    var doubleItems = duplicateLogs.slice().reverse().map(function (item) {
       return {
         sequenceNo: 0,
         tanggalDelivery: tanggalDelivery,
@@ -715,7 +672,7 @@
       };
     });
 
-    const payload = {
+    var payload = {
       batchId: batchId,
       submittedAt: new Date().toISOString(),
       tanggalDelivery: tanggalDelivery,
@@ -754,3 +711,86 @@
       btn.textContent = "SIMPAN BATCH & KIRIM KE TDSS2";
       focusScanner();
     }
+  }
+
+  function clearCurrentBatch() {
+    clearAutoTimers();
+    if (validScans.length === 0 && duplicateLogs.length === 0) return;
+    if (confirm("Reset semua data scan di sesi aktif ini?")) {
+      validScans = [];
+      duplicateLogs = [];
+      saveBatchState();
+      renderTables();
+      showBanner("Sesi batch telah di-reset.", "success");
+      focusScanner();
+    }
+  }
+
+  function showBanner(msg, type) {
+    var banner = document.getElementById("statusBanner");
+    banner.textContent = msg;
+    banner.className = "status-banner " + (type === "success" ? "status-success" : "status-error");
+  }
+
+  function toggleConfig() {
+    document.getElementById("configPanel").classList.toggle("open");
+  }
+
+  function focusScanner() {
+    setTimeout(function () {
+      document.getElementById("barcodeTire").focus();
+    }, 80);
+  }
+
+  function saveSettings() {
+    localStorage.setItem("tdss_webhook_url", document.getElementById("webhookUrl").value.trim());
+  }
+
+  function saveHeaderState() {
+    var header = {
+      tanggalDelivery: document.getElementById("tanggalDelivery").value,
+      namaChecker: document.getElementById("namaChecker").value,
+      docNumber: document.getElementById("docNumber").value,
+      destinationDelivery: document.getElementById("destinationDelivery").value
+    };
+    localStorage.setItem("tdss_header_state", JSON.stringify(header));
+  }
+
+  function saveBatchState() {
+    localStorage.setItem("tdss_valid_scans", JSON.stringify(validScans));
+    localStorage.setItem("tdss_dup_logs", JSON.stringify(duplicateLogs));
+  }
+
+  function loadSavedData() {
+    var savedUrl = localStorage.getItem("tdss_webhook_url") || DEFAULT_WEBHOOK_URL;
+    document.getElementById("webhookUrl").value = savedUrl;
+
+    var todayStr = new Date().toISOString().split("T")[0];
+    var savedHeader = JSON.parse(localStorage.getItem("tdss_header_state") || "{}");
+    document.getElementById("tanggalDelivery").value = savedHeader.tanggalDelivery || todayStr;
+    if (savedHeader.namaChecker) document.getElementById("namaChecker").value = savedHeader.namaChecker;
+    if (savedHeader.docNumber) document.getElementById("docNumber").value = savedHeader.docNumber;
+    if (savedHeader.destinationDelivery) document.getElementById("destinationDelivery").value = savedHeader.destinationDelivery;
+
+    validScans = JSON.parse(localStorage.getItem("tdss_valid_scans") || "[]");
+    duplicateLogs = JSON.parse(localStorage.getItem("tdss_dup_logs") || "[]");
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/[&<>"']/g, function (m) {
+      return {
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[m];
+    });
+  }
+
+  loadSavedData();
+  renderTables();
+</script>
+
+</body>
+</html>
