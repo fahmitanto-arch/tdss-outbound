@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TDSS Outbound Control - TWH Surabaya</title>
+  <style>
+    :root {
+      --primary: #0f172a;
+      --accent: #2563eb;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --text: #1e293b;
+      --muted: #64748b;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 12px;
+      background-color: var(--bg);
+      color: var(--text);
+    }
+
+    .container {
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    .header {
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 16px;
+      border-radius: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 1.1rem;
+    }
+
+    .header span {
+      font-size: 0.78rem;
+      color: #94a3b8;
+    }
+
+    .btn-icon {
+      background: rgba(255, 255, 255, 0.12);
+      border: none;
+      color: #fff;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+      border: 1px solid var(--border);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+
+    .card-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 0 0 10px 0;
+      letter-spacing: 0.4px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+    }
+
+    label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: var(--text);
+    }
+
+    input {
+      padding: 9px 10px;
+      border: 1.5px solid var(--border);
+      border-radius: 7px;
+      font-size: 0.92rem;
+      outline: none;
+      background: #fff;
+      width: 100%;
+    }
+
+    input:focus {
+      border-color: var(--accent);
+    }
+
+    .scan-box {
+      border: 2px solid var(--accent);
+      background: #eff6ff;
+    }
+
+    .scan-row {
+      display: grid;
+      grid-template-columns: 115px 1fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .scan-row input {
+      font-size: 1rem;
+      font-weight: 600;
+      border-color: var(--accent);
+    }
+
+    .btn {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 7px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #fff;
+      width: 100%;
+      font-size: 1rem;
+      padding: 12px;
+    }
+
+    .btn-danger-outline {
+      background: transparent;
+      border: 1px solid var(--danger);
+      color: var(--danger);
+      padding: 5px 10px;
+      font-size: 0.78rem;
+    }
+
+    .status-banner {
+      margin-top: 10px;
+      padding: 9px 12px;
+      border-radius: 7px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      display: none;
+    }
+
+    .status-success {
+      display: block;
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #86efac;
+    }
+
+    .status-error {
+      display: block;
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+    }
+
+    .stats-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .stat-box {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .stat-value.dup {
+      color: var(--danger);
+    }
+
+    .stat-label {
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .table-wrapper {
+      max-height: 250px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+
+    th {
+      background: #f8fafc;
+      position: sticky;
+      top: 0;
+      text-align: left;
+      padding: 8px;
+      border-bottom: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    td {
+      padding: 8px;
+      border-bottom: 1px solid #e2e8f0;
+      word-break: break-all;
+    }
+
+    .btn-del {
+      background: #fee2e2;
+      color: var(--danger);
+      border: none;
+      border-radius: 4px;
+      padding: 4px 8px;
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+
+    .config-panel {
+      display: none;
+      border-top: 1px dashed var(--border);
+    }
+
+    .config-panel.open {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- HEADER -->
+  <div class="header">
+    <div>
+      <h1>TDSS OUTBOUND SCANNER</h1>
+      <span>TWH DC Surabaya • Batch Control System</span>
+    </div>
+    <button type="button" class="btn-icon" onclick="toggleConfig()">⚙️ Webhook</button>
+  </div>
+
+  <!-- WEBHOOK URL CONFIG -->
+  <div class="card config-panel" id="configPanel">
+    <p class="card-title">Konfigurasi Power Automate Webhook</p>
+    <div class="form-group">
+      <label for="webhookUrl">HTTP POST URL (Power Automate)</label>
+      <input type="url" id="webhookUrl" placeholder="https://prod-xx.southeastasia.logic.azure.com:443/workflows/..." onchange="saveSettings()" />
+    </div>
+  </div>
+
+  <!-- 1. INFORMASI PENGIRIMAN -->
+  <div class="card">
+    <p class="card-title">1. Informasi Pengiriman (Batch Header)</p>
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="tanggalDelivery">Tanggal Delivery *</label>
+        <input type="date" id="tanggalDelivery" onchange="saveHeaderState()" />
+      </div>
+      <div class="form-group">
+        <label for="namaChecker">Nama Checker *</label>
+        <input type="text" id="namaChecker" placeholder="Contoh: Fahmi" oninput="saveHeaderState()" />
+      </div>
+      <div class="form-group">
+        <label for="docNumber">Doc Number *</label>
+        <input type="text" id="docNumber" placeholder="Contoh: A2026081167" oninput="saveHeaderState()" />
+      </div>
+      <div class="form-group">
+        <label for="destinationDelivery">Destination Delivery *</label>
+        <input type="text" id="destinationDelivery" placeholder="Contoh: Bekasi / Solo" oninput="saveHeaderState()" />
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. INPUT DOT & SCAN BARCODE TIRE -->
+  <div class="card scan-box">
+    <p class="card-title" style="color: var(--accent);">2. Input DOT Seryal & Scan Barcode Tire</p>
+    <div class="scan-row">
+      <input
+        type="text"
+        id="dotSeryal"
+        placeholder="DOT (2026)"
+        maxlength="6"
+        autocomplete="off"
+      />
+      <input
+        type="text"
+        id="barcodeTire"
+        placeholder="Scan Barcode Tire..."
+        autocomplete="off"
+        autofocus
+      />
+      <button type="button" class="btn btn-primary" onclick="processManualInput()">Input</button>
+    </div>
+    <div id="statusBanner" class="status-banner"></div>
+  </div>
+
+  <!-- STATISTIK COUNTER -->
+  <div class="stats-bar">
+    <div class="stat-box">
+      <div class="stat-value" id="validCount">0</div>
+      <div class="stat-label">TOTAL SCAN VALID</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-value dup" id="dupCount">0</div>
+      <div class="stat-label">LOG SCAN DOUBLE</div>
+    </div>
+  </div>
+
+  <!-- 3. DAFTAR BARCODE VALID -->
+  <div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+      <p class="card-title" style="margin: 0;">3. Daftar Barcode Valid (Siap Kirim)</p>
+      <button type="button" class="btn btn-danger-outline" onclick="clearCurrentBatch()">Reset Batch</button>
+    </div>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 34px;">No</th>
+            <th>Barcode Tire</th>
+            <th style="width: 72px;">DOT</th>
+            <th style="width: 72px;">Waktu</th>
+            <th style="width: 52px;">Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="validTableBody">
+          <tr>
+            <td colspan="5" style="text-align: center; color: var(--muted); padding: 16px;">
+              Belum ada data barcode yang di-scan.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- LOG DUPLIKAT -->
+  <div class="card" id="dupCard" style="display: none; border-color: #fca5a5;">
+    <p class="card-title" style="color: var(--danger);">Log Deteksi Scan Double</p>
+    <div class="table-wrapper" style="max-height: 150px;">
+      <table>
+        <thead>
+          <tr>
+            <th>Barcode Tire</th>
+            <th>DOT</th>
+            <th>Waktu</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="dupTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TOMBOL SIMPAN BATCH -->
+  <div class="card">
+    <button type="button" class="btn btn-success" id="btnSubmitBatch" onclick="submitBatch()">
+      SIMPAN BATCH & KIRIM KE TDSS2
+    </button>
+  </div>
+</div>
+
+<script>
+  // Tempel URL HTTP POST Power Automate Anda di sini agar permanen di semua perangkat:
+  const DEFAULT_WEBHOOK_URL = "";
+
+  let validScans = [];
+  let duplicateLogs = [];
+  let audioCtx = null;
+
+  window.addEventListener("DOMContentLoaded", () => {
+    loadSavedData();
+    renderTables();
+    focusScanner();
+
+    const barcodeInput = document.getElementById("barcodeTire");
+    barcodeInput.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        const code = barcodeInput.value.trim();
+        if (code) {
+          handleScan(code);
+          barcodeInput.value = "";
+        }
+      }
+    });
+
+    const dotInput = document.getElementById("dotSeryal");
+    dotInput.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        barcodeInput.focus();
+      }
+    });
+  });
+
+  function playBeep(type) {
+    try {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const now = audioCtx.currentTime;
+
+      if (type === "success") {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(1050, now);
+        gain.gain.setValueAtTime(0.25, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.12);
+      } else {
+        [0, 0.18].forEach((offset) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(220, now + offset);
+          gain.gain.setValueAtTime(0.3, now + offset);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.14);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + offset);
+          osc.stop(now + offset + 0.14);
+        });
+      }
+    } catch (err) {}
+  }
+
+  function processManualInput() {
+    const input = document.getElementById("barcodeTire");
+    const code = input.value.trim();
+    if (code) {
+      handleScan(code);
+      input.value = "";
+    }
+    focusScanner();
+  }
+
+  function handleScan(rawCode) {
+    const barcode = rawCode.toUpperCase();
+    const dot = document.getElementById("dotSeryal").value.trim().toUpperCase();
+    const tgl = document.getElementById("tanggalDelivery").value;
+    const checker = document.getElementById("namaChecker").value.trim();
+    const docNo = document.getElementById("docNumber").value.trim();
+    const dest = document.getElementById("destinationDelivery").value.trim();
+
+    if (!tgl || !checker || !docNo || !dest || !dot) {
+      playBeep("error");
+      showBanner("⚠️ Lengkapi Tanggal Delivery, Checker, Doc Number, Destination, dan DOT Seryal!", "error");
+      return;
+    }
+
+    const timestamp = new Date().toLocaleTimeString("id-ID", { hour12: false });
+    const isoTime = new Date().toISOString();
+
+    const isDuplicate = validScans.some((item) => item.barcodeTire === barcode);
+
+    if (isDuplicate) {
+      playBeep("error");
+      if (navigator.vibrate) navigator.vibrate([150, 80, 150]);
+
+      duplicateLogs.unshift({
+        dotSeryal: dot,
+        barcodeTire: barcode,
+        scanTime: timestamp,
+        isoTimestamp: isoTime,
+        statusScan: "DOUBLE"
+      });
+
+      showBanner(`⛔ DOUBLE: [${barcode}] sudah pernah di-scan!`, "error");
+      saveBatchState();
+      renderTables();
+      return;
+    }
+
+    playBeep("success");
+    validScans.unshift({
+      dotSeryal: dot,
+      barcodeTire: barcode,
+      scanTime: timestamp,
+      isoTimestamp: isoTime,
+      statusScan: "VALID"
+    });
+
+    showBanner(`✅ OK: [${barcode} | DOT: ${dot}] masuk daftar (${validScans.length} item)`, "success");
+    saveBatchState();
+    renderTables();
+  }
+
+  function deleteValidItem(index) {
+    const item = validScans[index];
+    if (confirm(`Hapus barcode ${item.barcodeTire} dari daftar?`)) {
+      validScans.splice(index, 1);
+      saveBatchState();
+      renderTables();
+      focusScanner();
+    }
+  }
+
+  function renderTables() {
+    document.getElementById("validCount").textContent = validScans.length;
+    document.getElementById("dupCount").textContent = duplicateLogs.length;
+
+    const validBody = document.getElementById("validTableBody");
+    if (validScans.length === 0) {
+      validBody.innerHTML = `
+        <tr>
+          <td colspan="5" style="text-align: center; color: var(--muted); padding: 16px;">
+            Belum ada data barcode yang di-scan.
+          </td>
+        </tr>`;
+    } else {
+      validBody.innerHTML = validScans
+        .map(
+          (item, idx) => `
+          <tr>
+            <td>${validScans.length - idx}</td>
+            <td><strong>${escapeHtml(item.barcodeTire)}</strong></td>
+            <td>${escapeHtml(item.dotSeryal)}</td>
+            <td>${item.scanTime}</td>
+            <td><button type="button" class="btn-del" onclick="deleteValidItem(${idx})">Hapus</button></td>
+          </tr>`
+        )
+        .join("");
+    }
+
+    const dupCard = document.getElementById("dupCard");
+    const dupBody = document.getElementById("dupTableBody");
+    if (duplicateLogs.length > 0) {
+      dupCard.style.display = "block";
+      dupBody.innerHTML = duplicateLogs
+        .map(
+          (item) => `
+          <tr>
+            <td><strong>${escapeHtml(item.barcodeTire)}</strong></td>
+            <td>${escapeHtml(item.dotSeryal)}</td>
+            <td>${item.scanTime}</td>
+            <td style="color: var(--danger); font-weight: 600;">DOUBLE</td>
+          </tr>`
+        )
+        .join("");
+    } else {
+      dupCard.style.display = "none";
+    }
+  }
+
+  async function submitBatch() {
+    const webhookUrl = document.getElementById("webhookUrl").value.trim();
+    const tanggalDelivery = document.getElementById("tanggalDelivery").value;
+    const namaChecker = document.getElementById("namaChecker").value.trim();
+    const docNumber = document.getElementById("docNumber").value.trim();
+    const destinationDelivery = document.getElementById("destinationDelivery").value.trim();
+
+    if (!webhookUrl) {
+      playBeep("error");
+      document.getElementById("configPanel").classList.add("open");
+      showBanner("⚠️ URL Webhook Power Automate belum diisi!", "error");
+      return;
+    }
+
+    if (!tanggalDelivery || !namaChecker || !docNumber || !destinationDelivery) {
+      playBeep("error");
+      showBanner("⚠️ Lengkapi informasi Pengiriman sebelum menyimpan batch.", "error");
+      return;
+    }
+
+    if (validScans.length === 0) {
+      playBeep("error");
+      showBanner("⚠️ Tidak ada barcode valid untuk dikirim.", "error");
+      return;
+    }
+
+    if (!confirm(`Kirim ${validScans.length} data barcode valid ke TDSS2 sekarang?`)) return;
+
+    const btn = document.getElementById("btnSubmitBatch");
+    btn.disabled = true;
+    btn.textContent = "MENGIRIM DATA KE TDSS2...";
+
+    const batchId = `BATCH-${Date.now()}`;
+    const validItems = [...validScans].reverse().map((item, idx) => ({
+      sequenceNo: idx + 1,
+      tanggalDelivery: tanggalDelivery,
+      namaChecker: namaChecker,
+      docNumber: docNumber,
+      destinationDelivery: destinationDelivery,
+      dotSeryal: item.dotSeryal,
+      barcodeTire: item.barcodeTire,
+      statusScan: "VALID",
+      scannedAt: item.isoTimestamp
+    }));
+
+    const doubleItems = [...duplicateLogs].reverse().map((item) => ({
+      sequenceNo: 0,
+      tanggalDelivery: tanggalDelivery,
+      namaChecker: namaChecker,
+      docNumber: docNumber,
+      destinationDelivery: destinationDelivery,
+      dotSeryal: item.dotSeryal,
+      barcodeTire: item.barcodeTire,
+      statusScan: "DOUBLE",
+      scannedAt: item.isoTimestamp
+    }));
+
+    const payload = {
+      batchId: batchId,
+      submittedAt: new Date().toISOString(),
+      tanggalDelivery: tanggalDelivery,
+      namaChecker: namaChecker,
+      docNumber: docNumber,
+      destinationDelivery: destinationDelivery,
+      totalValid: validScans.length,
+      totalDuplicate: duplicateLogs.length,
+      items: [...validItems, ...doubleItems]
+    };
+
+    try {
+      const response = await fetch(webhookUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      if (!response.ok) throw new Error(`HTTP Error ${response.status}`);
+
+      playBeep("success");
+      showBanner(`🎉 BERHASIL! Doc ${docNumber} (${validScans.length} item) tersimpan ke TDSS2.`, "success");
+
+      validScans = [];
+      duplicateLogs = [];
+      document.getElementById("docNumber").value = "";
+      document.getElementById("destinationDelivery").value = "";
+      document.getElementById("dotSeryal").value = "";
+      saveHeaderState();
+      saveBatchState();
+      renderTables();
+    } catch (error) {
+      playBeep("error");
+      showBanner(`❌ GAGAL KIRIM: ${error.message}`, "error");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "SIMPAN BATCH & KIRIM KE TDSS2";
+      focusScanner();
+    }
+  }
+
+  function clearCurrentBatch() {
+    if (validScans.length === 0 && duplicateLogs.length === 0) return;
+    if (confirm("Reset semua data scan di sesi aktif ini?")) {
+      validScans = [];
+      duplicateLogs = [];
+      saveBatchState();
+      renderTables();
+      showBanner("Sesi batch telah di-reset.", "success");
+      focusScanner();
+    }
+  }
+
+  function showBanner(msg, type) {
+    const banner = document.getElementById("statusBanner");
+    banner.textContent = msg;
+    banner.className = `status-banner ${type === "success" ? "status-success" : "status-error"}`;
+  }
+
+  function toggleConfig() {
+    document.getElementById("configPanel").classList.toggle("open");
+  }
+
+  function focusScanner() {
+    setTimeout(() => document.getElementById("barcodeTire").focus(), 80);
+  }
+
+  function saveSettings() {
+    localStorage.setItem("tdss_webhook_url", document.getElementById("webhookUrl").value.trim());
+  }
+
+  function saveHeaderState() {
+    const header = {
+      tanggalDelivery: document.getElementById("tanggalDelivery").value,
+      namaChecker: document.getElementById("namaChecker").value,
+      docNumber: document.getElementById("docNumber").value,
+      destinationDelivery: document.getElementById("destinationDelivery").value
+    };
+    localStorage.setItem("tdss_header_state", JSON.stringify(header));
+  }
+
+  function saveBatchState() {
+    localStorage.setItem("tdss_valid_scans", JSON.stringify(validScans));
+    localStorage.setItem("tdss_dup_logs", JSON.stringify(duplicateLogs));
+  }
+
+  function loadSavedData() {
+    const savedUrl = localStorage.getItem("tdss_webhook_url") || DEFAULT_WEBHOOK_URL;
+    document.getElementById("webhookUrl").value = savedUrl;
+
+    const todayStr = new Date().toISOString().split("T")[0];
+    const savedHeader = JSON.parse(localStorage.getItem("tdss_header_state") || "{}");
+    document.getElementById("tanggalDelivery").value = savedHeader.tanggalDelivery || todayStr;
+    if (savedHeader.namaChecker) document.getElementById("namaChecker").value = savedHeader.namaChecker;
+    if (savedHeader.docNumber) document.getElementById("docNumber").value = savedHeader.docNumber;
+    if (savedHeader.destinationDelivery) document.getElementById("destinationDelivery").value = savedHeader.destinationDelivery;
+
+    validScans = JSON.parse(localStorage.getItem("tdss_valid_scans") || "[]");
+    duplicateLogs = JSON.parse(localStorage.getItem("tdss_dup_logs") || "[]");
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/[&<>"']/g, (m) => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    }[m]));
+  }
+</script>
+
+</body>
+</html>
